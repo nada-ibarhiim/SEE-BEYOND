@@ -1,0 +1,55 @@
+export type AppRole = 'user' | 'volunteer' | 'trainer' | 'admin';
+
+const ROLE_STORAGE_KEY = 'seebeyond_active_role';
+const VALID_ROLES: AppRole[] = ['user', 'volunteer', 'trainer', 'admin'];
+
+function isValidRole(value: unknown): value is AppRole {
+  return typeof value === 'string' && VALID_ROLES.includes(value as AppRole);
+}
+
+let inMemoryRole: AppRole | null = null;
+
+export function getActiveRole(): AppRole | null {
+  if (inMemoryRole) return inMemoryRole;
+  try {
+    const saved = window.localStorage.getItem(ROLE_STORAGE_KEY);
+    if (isValidRole(saved)) {
+      inMemoryRole = saved;
+      return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+export function setActiveRole(role: AppRole | null) {
+  inMemoryRole = role;
+  try {
+    if (role) {
+      window.localStorage.setItem(ROLE_STORAGE_KEY, role);
+    } else {
+      window.localStorage.removeItem(ROLE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function hasActiveSession(): boolean {
+  return Boolean(getActiveRole());
+}
+
+export const logOut = async () => {
+  setActiveRole(null);
+};
+
+export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const role = getActiveRole() || 'user';
+  const headers = new Headers(init.headers);
+  headers.set('X-SeeBeyond-Role', role);
+  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  return fetch(input, { ...init, headers });
+}

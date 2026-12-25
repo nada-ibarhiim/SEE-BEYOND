@@ -1,0 +1,8 @@
+{
+  "name": "SEE BEYOND",
+  "description": "Accessible assistive platform combining Smart Reader OCR, Gemini AI Vision, Human Assistance, and Audio Learning Hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  VOLUNTEER
+  TRAINER
+  ADMIN
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  COMPLETED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role          @default(USER)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  requestsCreated  HelpRequest[]  @relation("RequesterRequests")
+  requestsAccepted HelpRequest[]  @relation("VolunteerRequests")
+  lessonsCreated   Lesson[]
+  notifications    Notification[]
+}
+
+model HelpRequest {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  category    String
+  title       String
+  details     String
+  status      RequestStatus @default(PENDING)
+  note        String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  requesterId String
+  requester   User          @relation("RequesterRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  volunteerId String?
+  volunteer   User?         @relation("VolunteerRequests", fields: [volunteerId], references: [id], onDelete: SetNull)
+}
+
+model Lesson {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  title        String
+  level        String
+  duration     String   @default("5 min listen")
+  summary      String
+  question     String
+  options      String[]
+  correctIndex Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trainerId String?
+  trainer   User?    @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
