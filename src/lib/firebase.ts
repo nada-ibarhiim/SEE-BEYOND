@@ -2,6 +2,12 @@ export type AppRole = 'user' | 'volunteer' | 'trainer' | 'admin';
 
 const ROLE_STORAGE_KEY = 'seebeyond_active_role';
 const VALID_ROLES: AppRole[] = ['user', 'volunteer', 'trainer', 'admin'];
+const API_BASE_URL = String(import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+export function resolveApiUrl(path: string): string {
+  if (!path.startsWith('/') || !API_BASE_URL) return path;
+  return `${API_BASE_URL}${path}`;
+}
 
 function isValidRole(value: unknown): value is AppRole {
   return typeof value === 'string' && VALID_ROLES.includes(value as AppRole);
@@ -51,5 +57,5 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  return fetch(input, { ...init, headers });
+  return fetch(resolveApiUrl(input), { ...init, headers });
 }

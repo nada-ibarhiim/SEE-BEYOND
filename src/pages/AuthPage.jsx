@@ -10,7 +10,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
-import { setActiveRole } from '../lib/firebase';
+import { resolveApiUrl, setActiveRole } from '../lib/firebase';
 
 const ROLES = [
   {
@@ -55,7 +55,7 @@ export default function AuthPage({ user, onProfileSynced }) {
 
     try {
       setActiveRole(roleId);
-      const res = await fetch('/api/auth/sync', {
+      const res = await fetch(resolveApiUrl('/api/auth/sync'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -63,6 +63,13 @@ export default function AuthPage({ user, onProfileSynced }) {
         },
         body: JSON.stringify({ requestedRole: roleId }),
       });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(
+          'Backend API server is not reachable from this static host. Configure VITE_API_BASE_URL pointing to your hosted server.ts backend.',
+        );
+      }
 
       const data = await res.json();
       if (!res.ok) {

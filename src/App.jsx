@@ -90,7 +90,7 @@ function LandingPage({ user }) {
       <section className="hero" id="home">
         <div className="hero-image float-gentle">
           <img
-            src="/hero-art.png"
+            src={`${import.meta.env.BASE_URL}hero-art.png`}
             alt="A magical forest revealed through a book"
             referrerPolicy="no-referrer"
           />
@@ -531,7 +531,7 @@ export default function App() {
 
   return (
     <AccessibilityProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <AccessibilityDrawer />
         <AnimatedRoutes
           user={user}
