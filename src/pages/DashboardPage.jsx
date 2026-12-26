@@ -10,7 +10,12 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
-import { authFetch, setActiveRole } from '../lib/firebase';
+import {
+  ROLE_PROFILES,
+  authFetch,
+  readJsonResponse,
+  setActiveRole,
+} from '../lib/firebase';
 import AppTopbar from '../components/AppTopbar';
 
 const ROLE_LABELS = {
@@ -101,21 +106,28 @@ export default function DashboardPage({
     setRoleError('');
     try {
       setActiveRole(nextRole);
-      const res = await authFetch('/api/auth/role', {
-        method: 'PATCH',
-        body: JSON.stringify({ role: nextRole }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not update role.');
+      let activeUser = ROLE_PROFILES[nextRole];
+
+      try {
+        const res = await authFetch('/api/auth/role', {
+          method: 'PATCH',
+          body: JSON.stringify({ role: nextRole }),
+        });
+        const data = await readJsonResponse(res);
+        if (res.ok && data?.user) {
+          activeUser = data.user;
+        }
+      } catch {
+        // Static host without reachable backend
       }
+
       if (onUserUpdated) {
-        onUserUpdated(data.user);
+        onUserUpdated(activeUser);
       }
       if (onNotificationsChanged) {
         onNotificationsChanged();
       }
-      const msg = `Active role switched to ${ROLE_LABELS[data.user.role] || data.user.role}.`;
+      const msg = `Active role switched to ${ROLE_LABELS[activeUser.role] || activeUser.role}.`;
       setRoleMessage(msg);
       speakText(msg);
     } catch (err) {
@@ -180,6 +192,18 @@ export default function DashboardPage({
             </div>
           </div>
         </header>
+
+        {user?.offlineMode && (
+          <div className="auth-inline-notice" role="status">
+            <strong>Static Frontend Preview Mode</strong>
+            <p>
+              You are viewing the static frontend hosted without the Node.js backend.
+              Role switching, Accessibility settings, and browser voice narration work right here.
+              For database persistence, Help Requests, Learning Hub syncing, and Gemini AI OCR/Vision/TTS,
+              connect a hosted <code>server.ts</code> backend via <code>VITE_API_BASE_URL</code> or open the published full-stack app.
+            </p>
+          </div>
+        )}
 
         {roleMessage && (
           <div className="status-banner" role="status" aria-live="polite">

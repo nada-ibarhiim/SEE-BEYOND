@@ -14,10 +14,12 @@ import {
 } from './context/AccessibilityContext';
 import AccessibilityDrawer from './components/AccessibilityDrawer';
 import {
+  ROLE_PROFILES,
   authFetch,
   getActiveRole,
   hasActiveSession,
   logOut,
+  readJsonResponse,
 } from './lib/firebase';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
@@ -470,14 +472,14 @@ export default function App() {
     }
     try {
       const res = await authFetch('/api/notifications');
-      if (res.ok) {
-        const list = await res.json();
-        setUnreadCount(
-          Array.isArray(list) ? list.filter((item) => !item.isRead).length : 0,
-        );
+      const list = await readJsonResponse(res);
+      if (res.ok && Array.isArray(list)) {
+        setUnreadCount(list.filter((item) => !item.isRead).length);
+      } else {
+        setUnreadCount(0);
       }
     } catch {
-      // non-fatal
+      setUnreadCount(0);
     }
   }, []);
 
@@ -496,15 +498,15 @@ export default function App() {
           body: JSON.stringify({ requestedRole: savedRole }),
         });
         if (!active) return;
-        if (res.ok) {
-          const data = await res.json();
+        const data = await readJsonResponse(res);
+        if (res.ok && data?.user) {
           setUser(data.user);
           refreshNotifications();
         } else {
-          setUser(null);
+          setUser(ROLE_PROFILES[savedRole]);
         }
       } catch {
-        if (active) setUser(null);
+        if (active) setUser(ROLE_PROFILES[savedRole]);
       } finally {
         if (active) setAuthLoading(false);
       }

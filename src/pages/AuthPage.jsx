@@ -10,7 +10,12 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
-import { resolveApiUrl, setActiveRole } from '../lib/firebase';
+import {
+  ROLE_PROFILES,
+  readJsonResponse,
+  resolveApiUrl,
+  setActiveRole,
+} from '../lib/firebase';
 
 const ROLES = [
   {
@@ -55,34 +60,33 @@ export default function AuthPage({ user, onProfileSynced }) {
 
     try {
       setActiveRole(roleId);
-      const res = await fetch(resolveApiUrl('/api/auth/sync'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-SeeBeyond-Role': roleId,
-        },
-        body: JSON.stringify({ requestedRole: roleId }),
-      });
+      let activeUser = ROLE_PROFILES[roleId];
 
-      const contentType = res.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error(
-          'Backend API server is not reachable from this static host. Configure VITE_API_BASE_URL pointing to your hosted server.ts backend.',
-        );
-      }
+      try {
+        const res = await fetch(resolveApiUrl('/api/auth/sync'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-SeeBeyond-Role': roleId,
+          },
+          body: JSON.stringify({ requestedRole: roleId }),
+        });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not enter workspace. Please try again.');
+        const data = await readJsonResponse(res);
+        if (res.ok && data?.user) {
+          activeUser = data.user;
+        }
+      } catch {
+        // Static host without reachable backend: continue with local role profile
       }
 
       if (onProfileSynced) {
-        onProfileSynced(data.user);
+        onProfileSynced(activeUser);
       }
 
       const roleMeta = ROLES.find((r) => r.id === roleId);
       speakText(
-        `Entering SEE BEYOND as ${roleMeta?.title || data.user.name}. Redirecting to your dashboard.`,
+        `Entering SEE BEYOND as ${roleMeta?.title || activeUser.name}. Redirecting to your dashboard.`,
       );
       navigate('/dashboard');
     } catch (err) {
